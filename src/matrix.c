@@ -113,7 +113,8 @@ double mat_trace(const Matrix *A) {
     return t;
 }
 
-// LU-like elimination to compute determinant with partial pivoting (no explicit L,U returned)
+// Determinant via elimination with partial pivoting
+// Note: modifies a clone; original is preserved.
 double mat_det(const Matrix *A) {
     int n = A->n;
     Matrix U = mat_clone(A);
@@ -121,7 +122,7 @@ double mat_det(const Matrix *A) {
     int sign = 1;
 
     for (int k = 0; k < n; ++k) {
-        // pivot
+        // pivot search
         int p = k;
         double maxv = fabs(MAT_AT(U, k, k));
         for (int i = k+1; i < n; ++i) {
@@ -130,7 +131,6 @@ double mat_det(const Matrix *A) {
         }
         if (maxv < MAT_EPS_DEFAULT) { det = 0.0; goto done; }
         if (p != k) {
-            // swap rows p <-> k
             for (int j = 0; j < n; ++j) {
                 double tmp = MAT_AT(U, k, j);
                 MAT_AT(U, k, j) = MAT_AT(U, p, j);
@@ -140,7 +140,6 @@ double mat_det(const Matrix *A) {
         }
         double pivot = MAT_AT(U, k, k);
         det *= pivot;
-        // eliminate
         for (int i = k+1; i < n; ++i) {
             double f = MAT_AT(U, i, k) / pivot;
             MAT_AT(U, i, k) = 0.0;
@@ -158,15 +157,11 @@ done:
 
 int mat_inverse(const Matrix *A, Matrix *inv_out, double *det_out) {
     int n = A->n;
-    // Build augmented matrix [A | I]
-    Matrix aug = mat_zero(n); // We'll not use this; create a raw buffer instead
-
-    // We'll store augmented matrix in a flat array of size n x (2n)
     size_t cols = (size_t)2*n;
     double *M = (double*)malloc((size_t)n*cols*sizeof(double));
     if (!M) { fprintf(stderr, "Out of memory\n"); exit(1); }
 
-    // Initialize [A | I]
+    // [A | I]
     for (int i = 0; i < n; ++i) {
         for (int j = 0; j < n; ++j) M[(size_t)i*cols + j] = MAT_AT((*A), i, j);
         for (int j = 0; j < n; ++j) M[(size_t)i*cols + (n + j)] = (i == j) ? 1.0 : 0.0;
@@ -174,9 +169,8 @@ int mat_inverse(const Matrix *A, Matrix *inv_out, double *det_out) {
 
     double det = 1.0; int sign = 1;
 
-    // Gauss-Jordan with partial pivoting
     for (int k = 0; k < n; ++k) {
-        // pivot search
+        // pivot
         int p = k; double maxv = fabs(M[(size_t)k*cols + k]);
         for (int i = k+1; i < n; ++i) {
             double v = fabs(M[(size_t)i*cols + k]);
@@ -184,9 +178,8 @@ int mat_inverse(const Matrix *A, Matrix *inv_out, double *det_out) {
         }
         if (maxv < MAT_EPS_DEFAULT) {
             free(M);
-            mat_free(&aug);
             if (det_out) *det_out = 0.0;
-            return 0; // singular
+            return 0;
         }
         if (p != k) {
             for (size_t j = 0; j < cols; ++j) {
@@ -199,11 +192,11 @@ int mat_inverse(const Matrix *A, Matrix *inv_out, double *det_out) {
         double pivot = M[(size_t)k*cols + k];
         det *= pivot;
 
-        // Normalize pivot row
-        double inv_pivot = 1.0 / pivot;
-        for (size_t j = 0; j < cols; ++j) M[(size_t)k*cols + j] *= inv_pivot;
+        // normalize row k
+        double inv_p = 1.0 / pivot;
+        for (size_t j = 0; j < cols; ++j) M[(size_t)k*cols + j] *= inv_p;
 
-        // Eliminate all other rows
+        // eliminate others
         for (int i = 0; i < n; ++i) {
             if (i == k) continue;
             double f = M[(size_t)i*cols + k];
@@ -216,7 +209,6 @@ int mat_inverse(const Matrix *A, Matrix *inv_out, double *det_out) {
 
     det *= sign;
 
-    // Extract inverse from right half
     *inv_out = mat_create(n);
     for (int i = 0; i < n; ++i)
         for (int j = 0; j < n; ++j)
@@ -225,7 +217,6 @@ int mat_inverse(const Matrix *A, Matrix *inv_out, double *det_out) {
     if (det_out) *det_out = det;
 
     free(M);
-    mat_free(&aug);
     return 1;
 }
 

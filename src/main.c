@@ -4,6 +4,10 @@
 #include <string.h>
 #include "matrix.h"
 
+static void usage(const char *prog) {
+    printf("Usage: %s [-f <file>]\n", prog);
+}
+
 static void read_matrix_or_demo(Matrix *A, const char *name) {
     printf("Enter %d×%d values for %s (row-major), or type 'd' for a demo matrix:\n", A->n, A->n, name);
     fflush(stdout);
@@ -12,7 +16,6 @@ static void read_matrix_or_demo(Matrix *A, const char *name) {
     while (c == ' ' || c == '\n' || c == '\r' || c == '\t') c = getchar();
 
     if (c == 'd' || c == 'D') {
-        // Simple demo fillers repeat a pattern
         for (int i = 0; i < A->n; ++i) {
             for (int j = 0; j < A->n; ++j) {
                 if (strcmp(name, "A") == 0) {
@@ -22,7 +25,6 @@ static void read_matrix_or_demo(Matrix *A, const char *name) {
                 }
             }
         }
-        // consume rest of line
         while (c != '\n' && c != EOF) c = getchar();
         printf("Using demo %s.\n", name);
         return;
@@ -51,18 +53,28 @@ static void print_menu(void) {
     puts("0) Exit");
 }
 
-int main(void) {
-    int n;
-    printf("Enter N (size of square matrices): ");
-    if (scanf("%d", &n) != 1 || n <= 0) { puts("Invalid N"); return 1; }
-    // consume rest of line
-    int ch; while ((ch = getchar()) != '\n' && ch != EOF) {}
+int main(int argc, char **argv) {
+    const char *file = NULL;
+    for (int i = 1; i < argc; ++i) {
+        if (strcmp(argv[i], "-f") == 0 && i+1 < argc) { file = argv[++i]; }
+        else { usage(argv[0]); return 1; }
+    }
 
-    Matrix A = mat_zero(n);
-    Matrix B = mat_zero(n);
+    Matrix A, B;
 
-    read_matrix_or_demo(&A, "A");
-    read_matrix_or_demo(&B, "B");
+    if (file) {
+        if (!mat_load_file(file, &A, &B)) { fprintf(stderr, "Failed to load matrices from %s\n", file); return 1; }
+        printf("Loaded matrices from %s (N=%d)\n", file, A.n);
+    } else {
+        int n;
+        printf("Enter N (size of square matrices): ");
+        if (scanf("%d", &n) != 1 || n <= 0) { puts("Invalid N"); return 1; }
+        int ch; while ((ch = getchar()) != '\n' && ch != EOF) {}
+        A = mat_zero(n);
+        B = mat_zero(n);
+        read_matrix_or_demo(&A, "A");
+        read_matrix_or_demo(&B, "B");
+    }
 
     int choice;
     for (;;) {

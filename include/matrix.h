@@ -3,9 +3,23 @@
 #define MATRIX_H
 
 #include <stdio.h>
+#include <stddef.h>
 
 #ifdef __cplusplus
 extern "C" {
+#endif
+
+// Inline control (optional)
+#ifdef MAT_INLINE_ON
+#  define MAT_INLINE static inline
+#else
+#  define MAT_INLINE
+#endif
+
+#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 199901L
+#  define MAT_RESTRICT restrict
+#else
+#  define MAT_RESTRICT
 #endif
 
 typedef struct {
@@ -36,10 +50,11 @@ Matrix  mat_transpose(const Matrix *A);
 
 // Advanced
 double  mat_trace(const Matrix *A);
-double  mat_det(const Matrix *A);                     // via LU/Gaussian elimination (partial pivoting)
-int     mat_inverse(const Matrix *A, Matrix *inv_out, double *det_out); // Gauss-Jordan, returns 1 on success
+double  mat_det(const Matrix *A);                     // via elimination (partial pivoting)
+int     mat_inverse(const Matrix *A, Matrix *inv_out, double *det_out); // returns 1 on success
 
-// I/O helpers
+// I/O helpers (simple text format)
+int     mat_load_file(const char *path, Matrix *A_out, Matrix *B_out); // returns 1 on success
 void    mat_print(const char *label, const Matrix *A, FILE *out);
 int     mat_read(Matrix *A, FILE *in); // reads n*n doubles into pre-sized matrix
 
