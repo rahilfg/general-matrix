@@ -1,53 +1,54 @@
 
-# 3×3 Matrix Operations in C
+# N×N Matrix Operations in C
 
-A small, portable C project that implements common 3×3 matrix operations:
+A portable C project that implements common **N×N** matrix operations with dynamic size at runtime:
 
 - Addition, subtraction
-- Matrix multiplication (3×3 × 3×3)
+- Matrix multiplication (N×N × N×N)
 - Scalar multiplication
 - Transpose
-- Determinant, trace
-- Inverse (if non-singular)
+- Trace, determinant (partial-pivot LU/Gaussian elimination)
+- Inverse (Gauss–Jordan with partial pivoting)
 - Identity matrix, equality checks with tolerance
 
-Includes a simple CLI for interactive use.
+Includes an interactive CLI.
 
 ## Build
 
-### With GCC/Clang
+### GCC/Clang
 ```bash
-make CC=gcc           # or CC=clang
-./bin/matrix3x3
+make CC=gcc        # or CC=clang
+./bin/matrixNxN
 ```
 
-### With Wind River Diab Compiler (dcc)
-If `dcc` is on PATH:
+### Wind River Diab (dcc)
 ```bash
 make CC=dcc
-./bin/matrix3x3
+./bin/matrixNxN
 ```
-> Notes for Diab:
-> - The Makefile adds basic options for C11-ish mode and warnings. Tune flags for your target.
-> - If building for an embedded target, replace the link step and provide the proper runtime/startup.
 
-### Windows (MinGW or MSYS2)
+### Windows (MSYS2/MinGW)
 ```bat
 make CC=gcc
-bin\\matrix3x3.exe
+bin\\matrixNxN.exe
 ```
 
 ## Usage
-Run the program and follow the on-screen menu. You can:
-- Enter matrices manually
-- Pick predefined demo matrices
-- Perform operations and see results immediately
+Run the program and follow the prompts:
+1. Enter `N` (size) for square matrices.
+2. Enter values for A and B in row-major order or type `d` to use demo matrices.
+3. Choose operations from the menu.
 
 ## Files
-- `include/matrix3x3.h` – API for 3×3 matrices
-- `src/matrix3x3.c` – implementation
+- `include/matrix.h` – public API for N×N matrices
+- `src/matrix.c` – implementation
 - `src/main.c` – CLI demo
-- `Makefile` – build script
+- `Makefile` – build script with gcc/clang/diab
+
+## Notes
+- Uses `double` for numeric operations.
+- Determinant and inverse use numerically stable elimination with partial pivoting. For very ill-conditioned matrices, results depend on floating-point precision.
+- For embedded/size-constrained builds, consider reducing I/O or stripping features.
 
 ## License
-MIT – do whatever you like, but no warranty.
+MIT

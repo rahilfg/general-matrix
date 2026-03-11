@@ -1,18 +1,16 @@
 
-# Simple Makefile for 3x3 matrix project
+# Makefile for NxN matrix project
 
-# Toolchain (override via env or command line, e.g., `make CC=dcc`)
 CC ?= gcc
 
-# Common flags
+# GCC/Clang defaults
 CSTD_GCC = -std=c11
 WARN_GCC = -Wall -Wextra -Wpedantic -Werror=implicit-function-declaration
 OPTS_GCC = -O2
 
-# Diab (dcc) rough equivalents (adjust per target/toolchain version)
-# -Xc enforces ISO C compliance; -Xsize-opt prefers size; -XO opts level
+# Diab (dcc) approximations
 CSTD_DCC = -Xc
-WARN_DCC = -w # (Diab uses different warning switches; adjust as needed)
+WARN_DCC = -w
 OPTS_DCC = -XO -Xsize-opt
 
 ifeq ($(CC),dcc)
@@ -27,15 +25,14 @@ endif
 
 CFLAGS ?= $(CSTD) $(OPTS) $(WARN)
 INCLUDES = -Iinclude
-LDFLAGS ?=
+LDFLAGS ?= -lm
 
-SRC = src/matrix3x3.c src/main.c
+SRC = src/matrix.c src/main.c
 OBJ = $(SRC:.c=.o)
 
 BIN_DIR = bin
-TARGET = $(BIN_DIR)/matrix3x3
+TARGET = $(BIN_DIR)/matrixNxN
 
-# Windows exe naming (naive check)
 ifeq ($(OS),Windows_NT)
   TARGET := $(TARGET).exe
 endif
@@ -47,7 +44,7 @@ all: $(TARGET)
 $(BIN_DIR):
 	@mkdir -p $(BIN_DIR)
 
-%.o: %.c include/matrix3x3.h
+%.o: %.c include/matrix.h
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
 $(TARGET): $(BIN_DIR) $(OBJ)
